@@ -13,7 +13,7 @@ func enter(_previous: StringName, msg: Dictionary) -> void:
 	player.velocity.y = Player.JUMP_VELOCITY
 	player.squash(Vector2(0.78, 1.22), 0.22)
 	AudioManager.play_sfx("jump", 0.05)
-	Effects.dust(player.get_parent(), player.global_position)
+	Effects.jump_puff(player.get_parent(), player.global_position)
 
 
 func physics_update(delta: float) -> void:

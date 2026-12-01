@@ -29,7 +29,7 @@ func _ready() -> void:
 	z_index = 6
 	visible = false
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = SpriteFactory.strip_frames("res://assets/sprites/patrol_drone.png", Vector2i(48, 32), 8.0)
+	_sprite.sprite_frames = SpriteFactory.strip_frames("res://assets/sprites/patrol_drone.png", Vector2i(48, 32), 12.0)
 	add_child(_sprite)
 	_sprite.play()
 	var lights := PatrolLights.new()
@@ -105,6 +105,8 @@ func _physics_process(delta: float) -> void:
 	var target_y := py - 64.0 + sin(Time.get_ticks_msec() * 0.003) * 6.0
 	global_position = Vector2(_x, lerpf(global_position.y, target_y, clampf(delta * 2.0, 0.0, 1.0)))
 	var gap := player.global_position.x - _x
+	# Se inclina hacia adelante según su velocidad, como un dron real.
+	_sprite.rotation = lerp_angle(_sprite.rotation, clampf(speed / 1000.0, 0.0, 0.12), clampf(delta * 3.0, 0.0, 1.0))
 	_cone.rotation = clampf(atan2(gap, 64.0) * -0.8, -0.9, 0.9)
 	distance_changed.emit(clampf(gap, 0.0, MAX_GAP), MAX_GAP)
 	if not stopped and gap <= CATCH_GAP and not player.is_dead and player.input_enabled:

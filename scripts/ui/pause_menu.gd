@@ -7,6 +7,7 @@ var _root: Control
 var _menu: VBoxContainer
 var _options: OptionsPanel
 var _status: Label
+var _panel: PanelContainer
 
 
 func _ready() -> void:
@@ -23,10 +24,12 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
+	_panel = UITheme.accent_panel(UITheme.GOLD)
+	center.add_child(_panel)
 	_menu = VBoxContainer.new()
-	_menu.add_theme_constant_override("separation", 12)
-	center.add_child(_menu)
-	_menu.add_child(UITheme.title_label("Pausa", 44, Color(1, 0.85, 0.5)))
+	_menu.add_theme_constant_override("separation", 10)
+	_panel.add_child(_menu)
+	_menu.add_child(UITheme.title_label("Pausa", 40, UITheme.GOLD))
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.add_theme_font_size_override("font_size", 16)
@@ -38,7 +41,8 @@ func _ready() -> void:
 	_menu.add_child(UITheme.button("Menú principal", _to_menu))
 	var help := Label.new()
 	help.text = "Mover: A/D o flechas · Saltar: ESPACIO/W · Correr: SHIFT · Hablar: E · Silenciar: M"
-	help.add_theme_font_size_override("font_size", 14)
+	help.add_theme_font_size_override("font_size", 13)
+	help.add_theme_color_override("font_color", UITheme.TEXT_DIM)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu.add_child(help)
 	_root.visible = false
@@ -66,6 +70,8 @@ func open() -> void:
 	is_open = true
 	_status.text = _status_text()
 	_root.visible = true
+	_panel.visible = true
+	UITheme.pop_in(_panel)
 	get_tree().paused = true
 	(_menu.get_child(2) as Button).grab_focus()
 
@@ -92,12 +98,12 @@ func _restart() -> void:
 
 
 func _open_options() -> void:
-	_menu.visible = false
+	_panel.visible = false
 	_options = OptionsPanel.new()
 	_root.add_child(_options)
 	_options.closed.connect(func() -> void:
 		_options = null
-		_menu.visible = true
+		_panel.visible = true
 		(_menu.get_child(4) as Button).grab_focus())
 
 

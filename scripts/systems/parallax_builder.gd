@@ -25,6 +25,8 @@ const LANDMARKS := {
 	"viaducto": {"scroll": 0.18, "depth": "back", "feature": 0.0, "start_x": 0.0, "y": 0.0},
 	"final": {"scroll": 0.16, "depth": "back", "feature": 600.0, "start_x": 420.0, "y": 62.0},
 }
+## Capas que tienen versión por escenario (<capa>_<tema>.png).
+const THEMED_LAYERS := ["sky", "mountains", "city_far"]
 ## Media pantalla en unidades del mundo (960 px de ventana con zoom 2).
 const HALF_VIEW := 240.0
 
@@ -60,6 +62,10 @@ static func build(parent: Node, theme: String, autoscroll_speed: float = 0.0, le
 	for def: Array in layers:
 		var tex_name := String(def[0])
 		var path := BG_DIR + tex_name + ".png"
+		# Versión 2.0: cielo, cerros y ciudad lejana propios de cada escenario.
+		var themed := BG_DIR + tex_name + "_" + theme + ".png"
+		if tex_name in THEMED_LAYERS and ResourceLoader.exists(themed):
+			path = themed
 		if not ResourceLoader.exists(path):
 			continue
 		var is_landmark := tex_name.begins_with("landmark_")

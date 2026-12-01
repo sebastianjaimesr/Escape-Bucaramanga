@@ -5,7 +5,7 @@ extends Node
 ## La pantalla de título espera una tecla, clic o toque antes de mostrar el menú:
 ## así el primer sonido llega después de una interacción, como exigen los navegadores.
 
-const VERSION_TEXT := "v1.1"
+const VERSION_TEXT := "v2.0"
 
 static var _title_passed := false
 
@@ -54,21 +54,25 @@ func _ready() -> void:
 	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_logo.anchor_left = 0.5
 	_logo.anchor_right = 0.5
-	_logo.offset_left = -300
-	_logo.offset_right = 300
-	_logo.offset_top = 12
-	_logo.offset_bottom = 172
-	_logo.pivot_offset = Vector2(300, 80)
+	_logo.offset_left = -330
+	_logo.offset_right = 330
+	_logo.offset_top = 8
+	_logo.offset_bottom = 176
+	_logo.pivot_offset = Vector2(330, 84)
 	_ui.add_child(_logo)
+	# El logo "flota" despacio y respira con un brillo leve.
 	var tw := _logo.create_tween().set_loops()
-	tw.tween_property(_logo, "modulate", Color(1, 0.88, 0.92), 1.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_logo, "modulate", Color(0.88, 0.92, 1), 1.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_logo, "position:y", _logo.position.y - 4.0, 1.6).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(_logo, "modulate", Color(1.12, 1.05, 1.0), 1.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_logo, "position:y", _logo.position.y, 1.6).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(_logo, "modulate", Color.WHITE, 1.6).set_trans(Tween.TRANS_SINE)
 
 	_tagline = Label.new()
 	_tagline.text = "Una noche, una confusión y toda la ciudad por delante"
 	_tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tagline.add_theme_font_size_override("font_size", 18)
-	_tagline.add_theme_color_override("font_color", Color(1, 0.86, 0.6))
+	_tagline.add_theme_color_override("font_color", Color(0.85, 0.88, 1.0))
+	_tagline.add_theme_constant_override("outline_size", 6)
 	_tagline.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_tagline.offset_top = 168
 	_tagline.offset_bottom = 196
@@ -78,10 +82,10 @@ func _ready() -> void:
 	_menu.anchor_left = 0.5
 	_menu.anchor_right = 0.5
 	_menu.anchor_top = 0.0
-	_menu.offset_top = 206
-	_menu.offset_left = -160
-	_menu.offset_right = 160
-	_menu.add_theme_constant_override("separation", 8)
+	_menu.offset_top = 178
+	_menu.offset_left = -170
+	_menu.offset_right = 170
+	_menu.add_theme_constant_override("separation", 3)
 	_ui.add_child(_menu)
 	_build_menu_buttons()
 
@@ -146,7 +150,9 @@ func _build_menu_buttons() -> void:
 	if not OS.has_feature("web"):
 		_menu.add_child(UITheme.button("Salir", func() -> void: get_tree().quit()))
 	for b in _menu.get_children():
-		(b as Button).custom_minimum_size = Vector2(320, 40)
+		(b as Button).custom_minimum_size = Vector2(340, 35)
+		(b as Button).alignment = HORIZONTAL_ALIGNMENT_LEFT
+		(b as Button).add_theme_font_size_override("font_size", 17)
 
 
 func _input(event: InputEvent) -> void:
@@ -167,6 +173,14 @@ func _input(event: InputEvent) -> void:
 func _show_menu(animated: bool) -> void:
 	_press.visible = false
 	_menu.visible = true
+	# El logo se encoge un poco para dejar sitio al menú.
+	_logo.pivot_offset = Vector2(330, 0)
+	_tagline.offset_top = 140
+	_tagline.offset_bottom = 168
+	if animated:
+		_logo.create_tween().tween_property(_logo, "scale", Vector2(0.8, 0.8), 0.35).set_trans(Tween.TRANS_CUBIC)
+	else:
+		_logo.scale = Vector2(0.8, 0.8)
 	AudioManager.play_music("menu")
 	if animated:
 		_menu.modulate.a = 0.0
@@ -174,6 +188,14 @@ func _show_menu(animated: bool) -> void:
 		var tw := create_tween().set_parallel(true)
 		tw.tween_property(_menu, "modulate:a", 1.0, 0.35)
 		tw.tween_property(_menu, "position:y", _menu.position.y - 24, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		# Los botones entran en cascada desde la izquierda.
+		var i := 0
+		for b in _menu.get_children():
+			var c := b as Control
+			c.modulate.a = 0.0
+			var bt := c.create_tween().set_parallel(true)
+			bt.tween_property(c, "modulate:a", 1.0, 0.25).set_delay(0.05 * i)
+			i += 1
 	(_menu.get_child(0) as Button).call_deferred("grab_focus")
 
 
@@ -191,6 +213,7 @@ func _show_sub(panel: Control) -> void:
 	_tagline.visible = false
 	_sub = panel
 	_ui.add_child(panel)
+	UITheme.pop_in(panel)
 
 
 func _close_sub() -> void:
@@ -224,36 +247,42 @@ func _centered_panel(width: float) -> PanelContainer:
 # Selección de nivel con estrellas, puntaje y hormigas culonas
 # ---------------------------------------------------------------------------
 func _level_select() -> void:
-	var panel := _centered_panel(720)
+	var panel := _centered_panel(760)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
 	var head := HBoxContainer.new()
 	box.add_child(head)
-	var title := UITheme.title_label("Ruta por Bucaramanga", 28, Color(1, 0.85, 0.5))
+	var title := UITheme.title_label("Ruta por Bucaramanga", 28, UITheme.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var totals := Label.new()
-	totals.text = "Estrellas %d / %d     Puntaje total: %d" % [GameState.total_stars(), GameState.level_count() * 3,
+	totals.text = "Estrellas %d / %d     Puntaje total %d" % [GameState.total_stars(), GameState.level_count() * 3,
 		GameState.total_score()]
-	totals.add_theme_font_size_override("font_size", 16)
-	totals.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+	totals.add_theme_font_size_override("font_size", 15)
+	totals.add_theme_color_override("font_color", UITheme.GOLD)
 	totals.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(totals)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
 	var first: Button = null
 	for i in GameState.level_count():
 		var b := _level_card(i)
-		box.add_child(b)
+		grid.add_child(b)
 		if first == null and not b.disabled:
 			first = b
 	var hint := Label.new()
 	hint.text = "Estrellas: completar el nivel · 75 % de los granizados · las 3 hormigas culonas"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color(0.75, 0.78, 0.95))
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", UITheme.TEXT_DIM)
 	box.add_child(hint)
 	var back := UITheme.button("Volver", _close_sub)
+	back.custom_minimum_size = Vector2(220, 40)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(back)
 	_show_sub(panel)
@@ -261,57 +290,78 @@ func _level_select() -> void:
 		first.grab_focus()
 
 
+## Tarjeta de nivel: miniatura del escenario, número, nombre, lugar, récord y estrellas.
 func _level_card(i: int) -> Button:
 	var info: Dictionary = GameState.levels[i]
 	var id: String = info["id"]
 	var locked := i > GameState.unlocked_level
 	var b := UITheme.button("", func() -> void: GameState.start_level(i))
-	b.custom_minimum_size = Vector2(690, 50)
+	b.custom_minimum_size = Vector2(350, 66)
 	b.disabled = locked
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 14
-	row.offset_right = -14
-	row.add_theme_constant_override("separation", 12)
+	row.offset_left = 8
+	row.offset_right = -10
+	row.offset_top = 6
+	row.offset_bottom = -6
+	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
+	var thumb_box := Control.new()
+	thumb_box.custom_minimum_size = Vector2(110, 54)
+	thumb_box.clip_contents = true
+	row.add_child(thumb_box)
+	var thumb := TextureRect.new()
+	var theme_name := String(info.get("theme", "calles"))
+	var thumb_path := "res://assets/ui/thumb_%s.png" % theme_name
+	if ResourceLoader.exists(thumb_path):
+		thumb.texture = load(thumb_path)
+	thumb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	thumb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	thumb.modulate = Color(1, 1, 1) if not locked else Color(0.25, 0.25, 0.32)
+	thumb_box.add_child(thumb)
 	var num := Label.new()
 	num.text = str(i + 1)
-	num.add_theme_font_size_override("font_size", 26)
-	num.add_theme_color_override("font_color", Color(1, 0.4, 0.5) if not locked else Color(0.4, 0.4, 0.5))
-	num.custom_minimum_size = Vector2(26, 0)
-	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(num)
+	num.position = Vector2(4, 0)
+	num.add_theme_font_size_override("font_size", 22)
+	num.add_theme_color_override("font_color", UITheme.ACCENT if not locked else Color(0.5, 0.5, 0.6))
+	num.add_theme_constant_override("outline_size", 6)
+	thumb_box.add_child(num)
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
-	texts.add_theme_constant_override("separation", -4)
+	texts.add_theme_constant_override("separation", -3)
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
 	var name_l := Label.new()
 	name_l.text = String(info["title"]).get_slice(": ", 1) if not locked else "Bloqueado"
-	name_l.add_theme_font_size_override("font_size", 19)
+	name_l.add_theme_font_size_override("font_size", 17)
 	name_l.add_theme_color_override("font_color", UITheme.TEXT if not locked else Color(0.5, 0.5, 0.58))
+	name_l.clip_text = true
 	texts.add_child(name_l)
 	var place := Label.new()
 	place.text = String(info.get("place", "")) if not locked else "Completa el nivel anterior"
-	place.add_theme_font_size_override("font_size", 13)
-	place.add_theme_color_override("font_color", Color(0.7, 0.75, 0.95) if not locked else Color(0.45, 0.45, 0.55))
+	place.add_theme_font_size_override("font_size", 12)
+	place.add_theme_color_override("font_color", UITheme.TEXT_DIM if not locked else Color(0.45, 0.45, 0.55))
+	place.clip_text = true
 	texts.add_child(place)
 	if not locked:
 		var best := int(GameState.best_scores.get(id, 0))
+		var meta := HBoxContainer.new()
+		meta.add_theme_constant_override("separation", 6)
+		meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texts.add_child(meta)
+		meta.add_child(UITheme.stars_row(int(GameState.best_stars.get(id, 0)), 16))
 		var stats := Label.new()
 		stats.text = ("Récord %d" % best if best > 0 else "Sin jugar") + \
-			"\nHormigas %d/3" % int(GameState.best_hormigas.get(id, 0))
-		stats.add_theme_font_size_override("font_size", 13)
-		stats.add_theme_color_override("font_color", Color(1, 0.85, 0.6))
-		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(stats)
-		row.add_child(UITheme.stars_row(int(GameState.best_stars.get(id, 0)), 22))
-	for c in row.get_children():
-		if c is Control:
-			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+			"  ·  Hormigas %d/3" % int(GameState.best_hormigas.get(id, 0))
+		stats.add_theme_font_size_override("font_size", 12)
+		stats.add_theme_color_override("font_color", UITheme.GOLD)
+		meta.add_child(stats)
+	for c in row.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
 
@@ -323,7 +373,7 @@ func _how_to_play() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
-	box.add_child(UITheme.title_label("Cómo jugar", 30, Color(1, 0.85, 0.5)))
+	box.add_child(UITheme.title_label("Cómo jugar", 30, UITheme.GOLD))
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = true
 	text.fit_content = true
@@ -353,7 +403,8 @@ func _credits() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
-	box.add_child(UITheme.title_label("Créditos", 30, Color(1, 0.85, 0.5)))
+	box.add_child(UITheme.title_label("Créditos", 30, UITheme.GOLD))
+	box.add_child(UITheme.cast_row())
 	var text := Label.new()
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(640, 0)

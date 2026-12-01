@@ -16,7 +16,7 @@ func _ready() -> void:
 	_sprite = AnimatedSprite2D.new()
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for anim: Array in [[&"walk", 0, 6, 9.0], [&"stop", 1, 4, 6.0]]:
+	for anim: Array in [[&"walk", 0, 8, 12.0], [&"stop", 1, 4, 6.0]]:
 		frames.add_animation(anim[0])
 		frames.set_animation_speed(anim[0], anim[3])
 		for i in int(anim[2]):

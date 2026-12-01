@@ -34,4 +34,6 @@ func _physics_process(delta: float) -> void:
 	var prev_x := position.x
 	position = _origin + Vector2(sin(_time) * range_x, sin(_time * 2.0) * range_y)
 	_sprite.flip_h = position.x < prev_x
+	# Se inclina hacia donde avanza (lectura clara del movimiento).
+	_sprite.rotation = clampf((position.x - prev_x) * 0.25, -0.3, 0.3)
 	_check_player_contact()

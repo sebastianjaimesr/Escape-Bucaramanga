@@ -263,6 +263,40 @@ func _spawn_prop(ch: String, x: int, y: int, root: Node2D) -> void:
 		light.texture_scale = 1.6
 		light.position = Vector2(18, 10)
 		spr.add_child(light)
+		# Haz de luz visible bajo la farola, polillas y algunas que titilan.
+		var shaft := Sprite2D.new()
+		shaft.texture = load("res://assets/sprites/light_cone.png")
+		shaft.centered = false
+		shaft.scale = Vector2(0.55, 0.5)
+		shaft.position = Vector2(18 - 48 * 0.55, 8)
+		shaft.modulate = Color(1.0, 0.85, 0.55, 0.16)
+		shaft.material = Effects.additive_material()
+		spr.add_child(shaft)
+		var moths := CPUParticles2D.new()
+		moths.texture = load("res://assets/sprites/particle.png")
+		moths.amount = 3
+		moths.lifetime = 1.6
+		moths.preprocess = 1.6
+		moths.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		moths.emission_sphere_radius = 6.0
+		moths.position = Vector2(18, 12)
+		moths.gravity = Vector2.ZERO
+		moths.initial_velocity_min = 6.0
+		moths.initial_velocity_max = 14.0
+		moths.spread = 180.0
+		moths.orbit_velocity_min = 0.4
+		moths.orbit_velocity_max = 0.8
+		moths.scale_amount_min = 0.2
+		moths.scale_amount_max = 0.3
+		moths.color = Color(1.0, 0.95, 0.8)
+		spr.add_child(moths)
+		if (x * 31 + y * 7) % 5 == 0:
+			var tw := light.create_tween().set_loops()
+			tw.tween_interval(2.5 + (x % 4) * 0.7)
+			tw.tween_property(light, "energy", 0.25, 0.05)
+			tw.tween_property(light, "energy", 1.1, 0.05)
+			tw.tween_property(light, "energy", 0.4, 0.06)
+			tw.tween_property(light, "energy", 1.1, 0.08)
 	elif ch == "k":
 		var flasher := PatrolLights.new()
 		flasher.position = Vector2(size.x * 0.5, 4)
@@ -275,3 +309,21 @@ func _spawn_prop(ch: String, x: int, y: int, root: Node2D) -> void:
 		glow.texture_scale = 1.2
 		glow.position = Vector2(size.x * 0.5, size.y * 0.6)
 		spr.add_child(glow)
+		# Letrero de neón que respira y a veces parpadea.
+		var tw := glow.create_tween().set_loops()
+		tw.tween_property(glow, "energy", 0.85, 1.4).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(glow, "energy", 0.5, 1.4).set_trans(Tween.TRANS_SINE)
+		if x % 3 == 0:
+			tw.tween_property(glow, "energy", 0.1, 0.04)
+			tw.tween_property(glow, "energy", 0.7, 0.04)
+
+
+## Puntos del suelo expuesto (borde superior de cada tile con aire encima):
+## charcos, salpicaduras de lluvia y vapor de alcantarillas.
+func surface_points() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for x in width:
+		for y in range(1, height):
+			if cell(x, y) == "#" and not is_solid(x, y - 1) and cell(x, y - 1) == ".":
+				pts.append(Vector2(x * TILE + TILE * 0.5, y * TILE))
+	return pts

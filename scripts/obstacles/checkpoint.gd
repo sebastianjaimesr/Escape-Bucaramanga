@@ -51,6 +51,8 @@ func activate(silent: bool = false) -> void:
 	if not silent:
 		AudioManager.play_sfx("checkpoint")
 		Effects.burst(get_parent(), global_position + Vector2(0, -34), Color(0.3, 1.0, 0.65), 14, 90.0)
+		Effects.pickup(get_parent(), global_position + Vector2(0, -34), Color(0.3, 1.0, 0.65), true)
+		Effects.impact(get_parent(), global_position + Vector2(0, -2), Color(0.4, 1.0, 0.7), 2.0)
 		Effects.floating_text(get_parent(), global_position + Vector2(0, -46), "¡Punto de control!", Color(0.5, 1, 0.75))
 	activated.emit(self)
 

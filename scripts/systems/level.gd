@@ -10,15 +10,19 @@ const DIALOGUE_SCENE := "res://scenes/ui/dialogue_box.tscn"
 const PAUSE_SCENE := "res://scenes/ui/pause_menu.tscn"
 const TOUCH_SCENE := "res://scenes/ui/touch_controls.tscn"
 
+## Luz ambiental de cada escenario (CanvasModulate). Las farolas, vitrinas,
+## patrullas y el propio jugador suman luz encima con PointLight2D.
 const NIGHT_COLORS := {
-	"calles": Color(0.6, 0.6, 0.85),
-	"comercial": Color(0.68, 0.62, 0.86),
-	"cai": Color(0.62, 0.66, 0.84),
-	"parque": Color(0.58, 0.66, 0.82),
-	"barrio": Color(0.68, 0.62, 0.8),
-	"viaducto": Color(0.6, 0.6, 0.86),
-	"final": Color(0.7, 0.65, 0.85),
+	"calles": Color(0.66, 0.6, 0.82),     # Centro: noche cálida de faroles de sodio
+	"comercial": Color(0.7, 0.6, 0.88),   # Cabecera: neón magenta bajo la lluvia
+	"cai": Color(0.58, 0.68, 0.82),       # San Pío: noche fría y despejada
+	"parque": Color(0.56, 0.7, 0.74),     # Parque: verde azulado de luna llena
+	"barrio": Color(0.74, 0.6, 0.76),     # García Rovira: atardecer violeta con aguacero
+	"viaducto": Color(0.54, 0.56, 0.78),  # Viaducto: tormenta azul oscura
+	"final": Color(0.78, 0.66, 0.82),     # Santísimo: rosa del amanecer
 }
+## Clima adicional por escenario (además de "rain" en el JSON del nivel).
+const WEATHER := {"viaducto": "drizzle"}
 
 @export var level_id := "level_01"
 
@@ -44,6 +48,8 @@ var background: Node2D
 var finished := false
 var elapsed := 0.0
 var _chase_timer := -1.0
+var night: CanvasModulate
+var ambient: AmbientDirector
 
 
 func _ready() -> void:
@@ -59,7 +65,7 @@ func _ready() -> void:
 	builder = LevelBuilder.new(data)
 	var theme: String = data.get("theme", "calles")
 	background = ParallaxBuilder.build(self, theme, 0.0, maxi(level_index, 0))
-	var night := CanvasModulate.new()
+	night = CanvasModulate.new()
 	night.color = NIGHT_COLORS.get(theme, Color(0.65, 0.65, 0.85))
 	add_child(night)
 	add_child(builder.build_tiles())
@@ -136,8 +142,15 @@ func _ready() -> void:
 		exit_node.set_open(mission.can_finish())
 	if friend_node != null:
 		friend_node.talk_requested.connect(_on_friend_talk)
-	if data.get("rain", false) and GameState.settings.get("rain", true):
-		_add_rain()
+	var raining := false
+	if GameState.settings.get("rain", true):
+		if data.get("rain", false):
+			_add_rain(1.0)
+			raining = true
+		elif WEATHER.get(theme, "") == "drizzle":
+			_add_rain(0.45)
+			raining = true
+	_add_ambient_director(theme, raining)
 	AudioManager.play_music(data.get("music", "chase"))
 	hud.refresh_all()
 	_start_sequence()
@@ -211,26 +224,68 @@ func _add_follower(id: String) -> void:
 	followers.append(f)
 
 
-func _add_rain() -> void:
-	var rain := CPUParticles2D.new()
-	rain.name = "Rain"
-	rain.texture = load("res://assets/sprites/raindrop.png")
-	rain.amount = 160
-	rain.lifetime = 0.75
-	rain.preprocess = 0.75
-	rain.local_coords = true
-	rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	rain.emission_rect_extents = Vector2(320, 4)
-	rain.position = Vector2(60, -160)
-	rain.direction = Vector2(-0.25, 1.0)
-	rain.spread = 2.0
-	rain.gravity = Vector2.ZERO
-	rain.initial_velocity_min = 380.0
-	rain.initial_velocity_max = 460.0
-	rain.particle_flag_align_y = true
-	rain.color = Color(0.75, 0.85, 1.0, 0.7)
-	rain.z_index = 15
-	camera.add_child(rain)
+## Lluvia en dos capas (lejana tenue y cercana), charcos con reflejo y
+## salpicaduras sobre el suelo (las pone AmbientDirector).
+func _add_rain(intensity: float = 1.0) -> void:
+	for layer in 2:
+		var near := layer == 1
+		var rain := CPUParticles2D.new()
+		rain.name = "Rain" if near else "RainFar"
+		rain.texture = load("res://assets/sprites/raindrop.png")
+		rain.amount = int((150 if near else 110) * intensity)
+		rain.lifetime = 0.75 if near else 1.1
+		rain.preprocess = rain.lifetime
+		rain.local_coords = true
+		rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		rain.emission_rect_extents = Vector2(330, 4)
+		rain.position = Vector2(60, -170)
+		rain.direction = Vector2(-0.25, 1.0)
+		rain.spread = 2.0
+		rain.gravity = Vector2.ZERO
+		rain.initial_velocity_min = 400.0 if near else 260.0
+		rain.initial_velocity_max = 480.0 if near else 300.0
+		rain.scale_amount_min = 1.0 if near else 0.6
+		rain.scale_amount_max = 1.4 if near else 0.8
+		rain.particle_flag_align_y = true
+		rain.color = Color(0.75, 0.85, 1.0, 0.75 if near else 0.35)
+		rain.z_index = 15 if near else -50
+		camera.add_child(rain)
+	_add_puddles()
+
+
+func _add_puddles() -> void:
+	var tex: Texture2D = load("res://assets/sprites/puddle.png")
+	var tiles := builder.surface_points()
+	var props := get_node_or_null("Props")
+	if props == null:
+		return
+	var neon := [Color(1.0, 0.5, 0.85), Color(0.5, 0.9, 1.0), Color(1.0, 0.85, 0.5)]
+	for i in tiles.size():
+		if i % 7 != 3:
+			continue
+		var p := tiles[i]
+		var puddle := Sprite2D.new()
+		puddle.texture = tex
+		puddle.position = p + Vector2(0, -1)
+		puddle.z_index = -2
+		puddle.material = Effects.additive_material()
+		puddle.modulate = neon[i % neon.size()] * Color(1, 1, 1, 0.55)
+		props.add_child(puddle)
+		var tw := puddle.create_tween().set_loops()
+		tw.tween_property(puddle, "scale:x", 1.08, 1.2 + (i % 3) * 0.3).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(puddle, "scale:x", 0.94, 1.2 + (i % 3) * 0.3).set_trans(Tween.TRANS_SINE)
+
+
+func _add_ambient_director(theme: String, raining: bool) -> void:
+	ambient = AmbientDirector.new()
+	ambient.name = "AmbientDirector"
+	ambient.theme = theme
+	ambient.camera = camera
+	ambient.background = background
+	ambient.night = night
+	ambient.raining = raining
+	ambient.surfaces = builder.surface_points()
+	add_child(ambient)
 
 
 # ---------------------------------------------------------------------------

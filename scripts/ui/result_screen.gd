@@ -43,8 +43,24 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.anchor_bottom = 1.0 if mode == "victory" else 0.78
 	ui.add_child(center)
-	var panel := PanelContainer.new()
+	var accent: Color = {"victory": UITheme.MINT, "game_over": UITheme.ACCENT, "ending": UITheme.GOLD}[mode]
+	var panel := UITheme.accent_panel(accent)
 	center.add_child(panel)
+	UITheme.pop_in(panel, 0.15)
+	if mode != "game_over":
+		UITheme.confetti(ui, 50 if mode == "victory" else 90)
+	else:
+		# Luces de la patrulla barriendo la pantalla de derrota.
+		var sweep := ColorRect.new()
+		sweep.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sweep.color = Color(1, 0.15, 0.25, 0.0)
+		ui.add_child(sweep)
+		ui.move_child(sweep, 1)
+		var tw := sweep.create_tween().set_loops()
+		tw.tween_property(sweep, "color", Color(1, 0.15, 0.25, 0.14), 0.45)
+		tw.tween_property(sweep, "color", Color(0.2, 0.4, 1.0, 0.14), 0.45)
+		tw.tween_property(sweep, "color", Color(0.2, 0.4, 1.0, 0.0), 0.3)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 10)
 	panel.add_child(_box)
@@ -82,7 +98,8 @@ func _victory_theme() -> String:
 func _build_victory() -> void:
 	AudioManager.play_music("park")
 	var r: Dictionary = GameState.last_result
-	_box.add_child(UITheme.title_label("¡Nivel superado!", 38, Color(0.5, 1, 0.7)))
+	_box.add_child(UITheme.caption("Nivel superado", UITheme.MINT, 14))
+	_box.add_child(UITheme.title_label("¡Lo lograste!", 40, UITheme.MINT))
 	_text(String(r.get("title", "")), 20, Color(0.75, 0.85, 1))
 	var stars := UITheme.stars_row(0, 40)
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -166,7 +183,8 @@ func _build_game_over() -> void:
 	AudioManager.stop_music()
 	AudioManager.play_sfx("lose")
 	var r: Dictionary = GameState.last_result
-	_box.add_child(UITheme.title_label("¡Te alcanzaron!", 44, Color(1, 0.4, 0.45)))
+	_box.add_child(UITheme.caption("Fin del intento", UITheme.ACCENT, 14))
+	_box.add_child(UITheme.title_label("¡Te alcanzaron!", 44, UITheme.ACCENT))
 	_text(String(r.get("title", "")), 20, Color(0.75, 0.85, 1))
 	_text("Te quedaste sin vidas. Puedes reintentar el nivel desde el comienzo con 5 vidas.", 19)
 	_box.add_child(UITheme.button("Reintentar nivel", func() -> void:
@@ -179,7 +197,9 @@ func _build_game_over() -> void:
 
 func _build_ending() -> void:
 	AudioManager.play_music("finale")
-	_box.add_child(UITheme.title_label("¡Fin de la aventura!", 40, Color(1, 0.85, 0.5)))
+	_box.add_child(UITheme.caption("Cerro del Santísimo", UITheme.GOLD, 14))
+	_box.add_child(UITheme.title_label("¡Fin de la aventura!", 40, UITheme.GOLD))
+	_box.add_child(UITheme.cast_row())
 	_text("Sebas, Buitrago, Diaz y Gordo llegaron juntos al mirador del Santísimo. El video aclaró la confusión y la noche terminó con granizados y la ciudad iluminada a sus pies.", 20)
 	var total := 0
 	for key: String in GameState.best_granizados:

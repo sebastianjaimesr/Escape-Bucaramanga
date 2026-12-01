@@ -35,8 +35,54 @@ static func build(level: Node2D, theme: String, camera: Camera2D, background: No
 			_bridge_traffic(background)
 		"barrio", "calles":
 			camera.add_child(_fireflies(10, Color(1.0, 0.8, 0.5)))
+		"cai":
+			camera.add_child(_motes(10, Color(0.7, 0.9, 1.0)))
+		"comercial":
+			camera.add_child(_motes(8, Color(1.0, 0.6, 0.9)))
+	# Bruma baja delante del juego: separa planos y da profundidad.
+	level.add_child(_front_fog(theme))
 	if with_vignette:
 		level.add_child(_vignette())
+
+
+## Color de la bruma delantera por escenario (alfa = densidad).
+const FOG_TINT := {
+	"calles": Color(1.0, 0.7, 0.55, 0.16),
+	"comercial": Color(0.95, 0.45, 0.9, 0.2),
+	"cai": Color(0.55, 0.8, 1.0, 0.22),
+	"parque": Color(0.6, 1.0, 0.8, 0.24),
+	"barrio": Color(1.0, 0.6, 0.6, 0.18),
+	"viaducto": Color(0.6, 0.65, 0.95, 0.3),
+	"final": Color(1.0, 0.75, 0.7, 0.2),
+}
+
+
+static func _front_fog(theme: String) -> Parallax2D:
+	var p := Parallax2D.new()
+	p.name = "FrontFog"
+	p.scroll_scale = Vector2(1.15, 1.0)
+	p.repeat_size = Vector2(480, 0)
+	p.repeat_times = 4
+	p.autoscroll = Vector2(-5, 0)
+	p.z_index = 7
+	var spr := Sprite2D.new()
+	spr.texture = load("res://assets/backgrounds/haze.png")
+	spr.centered = false
+	spr.position = Vector2(0, -40 + 40)
+	spr.modulate = FOG_TINT.get(theme, Color(1, 1, 1, 0.18))
+	spr.material = Effects.additive_material()
+	p.add_child(spr)
+	return p
+
+
+## Partículas de luz que flotan muy despacio (polvo iluminado, gotas en el aire).
+static func _motes(amount: int, color: Color) -> CPUParticles2D:
+	var p := _fireflies(amount, color)
+	p.name = "Motes"
+	p.scale_amount_min = 0.3
+	p.scale_amount_max = 0.6
+	p.gravity = Vector2(-2, 1)
+	return p
 
 
 static func _particle_ramp() -> Gradient:
