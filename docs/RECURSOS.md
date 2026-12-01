@@ -15,6 +15,8 @@ Todo el arte y el audio del juego fue **generado de forma procedural** por los s
 | Efectos (`assets/audio/sfx/`) | `tools/generate_audio.py` | salto, aterrizaje, recoger, daño, sirena ficticia, victoria, derrota, etc. |
 | Efectos v1.1 (`hormiga`, `star`, `tally`, `start`) | `tools/generate_audio_extra.py` | hormiga culona, estrellas, conteo de puntaje y pantalla de título |
 
+| Arte 2.0: personajes (256×288, 9 animaciones), retratos, policía, drones, tileset, granizado, corazones, logotipo, icono, miniaturas de niveles, fondos por escenario (`sky_`, `mountains_`, `city_far_`, `near_<tema>.png`) y efectos (`fx_dust`, `fx_sparkle`, `fx_ring`, `shadow`, `glow_soft`, `puddle`, `rain_splash`, `bat`) | `tools/generate_art_v2.py` (`tools/art_v2/`) | versión 2.0; se ejecuta después de los demás generadores y reemplaza parte de su arte |
+
 Los generadores de la versión 1.1 son **aditivos**: no vuelven a escribir los recursos de `generate_art.py` ni de `generate_audio.py`.
 
 ## Fotografías de referencia
@@ -24,4 +26,4 @@ Las fotografías del protagonista y del grupo **no estaban en la carpeta del pro
 - **Sebas (protagonista)**: camiseta roja amplia con estampado, jeans azules rotos, tenis blancos con rojo, mochila negra, pulsera dorada, cabello oscuro corto.
 - **Buitrago, Diaz y Gordo**: diseños provisionales diferenciados por peinado, ropa, colores y accesorios.
 
-Para ajustar los amigos a las personas reales de la foto, edita el diccionario `CHARACTERS` en `tools/generate_art.py` (colores, `hair_style`, gorra, gafas, bermuda) y vuelve a ejecutar el script, o reemplaza los PNG manteniendo la cuadrícula.
+Para ajustar los amigos a las personas reales de la foto, edita el diccionario `CHARACTERS` en `tools/art_v2/characters.py` (colores, `hair_style`, gorra, gafas, bermuda) y vuelve a ejecutar el script, o reemplaza los PNG manteniendo la cuadrícula.

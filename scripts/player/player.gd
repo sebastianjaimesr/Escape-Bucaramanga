@@ -42,6 +42,11 @@ var state_machine: PlayerStateMachine
 var _was_on_floor := true
 var _interact_bubble: Label
 var _squash_tween: Tween
+var _flash_tween: Tween
+var _landing := false
+var _shadow: Sprite2D
+var _hero_light: PointLight2D
+var _trail_timer := 0.0
 
 
 func _ready() -> void:
@@ -64,6 +69,8 @@ func _ready() -> void:
 	sprite.offset = Vector2(0, -16)
 	add_child(sprite)
 	sprite.play(&"idle")
+	sprite.animation_finished.connect(_on_animation_finished)
+	_build_visual_helpers()
 	_interact_bubble = Label.new()
 	_interact_bubble.text = "!" if DisplayServer.is_touchscreen_available() else "E"
 	_interact_bubble.add_theme_font_size_override("font_size", 8)
@@ -99,16 +106,98 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	var on_floor := is_on_floor()
 	if on_floor and not _was_on_floor and not is_dead:
-		Effects.dust(get_parent(), global_position)
 		AudioManager.play_sfx("land", 0.1)
 		# Aterrizaje: se aplasta más cuanto más fuerte cae.
 		var k := clampf(fall_speed / MAX_FALL_SPEED, 0.2, 1.0)
+		Effects.land_dust(get_parent(), global_position, k)
 		squash(Vector2(1.0 + 0.3 * k, 1.0 - 0.25 * k))
+		# Animación de aterrizaje (solo visual: no frena ni cambia la física).
+		if absf(velocity.x) < 40.0 and k > 0.35:
+			_landing = true
+			sprite.play(&"land")
 		landed.emit()
 	_was_on_floor = on_floor
 	_interact_bubble.visible = interact_target != null and not is_dead and input_enabled
 	if not is_dead and global_position.y > fall_limit_y:
 		die("Caíste al vacío")
+	_update_visuals(delta)
+
+
+# ---------------------------------------------------------------------------
+# Presentación: sombra de contacto, luz del personaje, estelas y destellos
+# ---------------------------------------------------------------------------
+func _build_visual_helpers() -> void:
+	_shadow = Sprite2D.new()
+	_shadow.name = "Shadow"
+	_shadow.texture = load("res://assets/sprites/shadow.png")
+	_shadow.top_level = true
+	_shadow.z_index = 4
+	add_child(_shadow)
+	# Luz suave que acompaña al protagonista: siempre se lee sobre fondos oscuros.
+	_hero_light = PointLight2D.new()
+	_hero_light.name = "HeroLight"
+	_hero_light.texture = load("res://assets/sprites/light.png")
+	_hero_light.color = Color(1.0, 0.92, 0.82)
+	_hero_light.energy = 0.45
+	_hero_light.texture_scale = 0.55
+	_hero_light.position = Vector2(0, -14)
+	add_child(_hero_light)
+
+
+func _update_visuals(delta: float) -> void:
+	# La sombra se proyecta sobre el suelo y se achica con la altura.
+	if _shadow and is_inside_tree():
+		var space := get_world_2d().direct_space_state
+		var q := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -2), global_position + Vector2(0, 90), 1)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or is_dead:
+			_shadow.visible = false
+		else:
+			_shadow.visible = true
+			var h := clampf((hit["position"].y - global_position.y) / 90.0, 0.0, 1.0)
+			_shadow.global_position = Vector2(global_position.x, hit["position"].y - 1.0).round()
+			_shadow.scale = Vector2.ONE * (0.75 - 0.4 * h)
+			_shadow.modulate.a = 1.0 - 0.7 * h
+	# Estela tenue al correr a toda velocidad.
+	if absf(velocity.x) > RUN_SPEED * 0.92 and not is_dead:
+		_trail_timer -= delta
+		if _trail_timer <= 0.0:
+			_trail_timer = 0.07
+			_spawn_afterimage()
+	else:
+		_trail_timer = 0.0
+
+
+func _spawn_afterimage() -> void:
+	if sprite.sprite_frames == null or get_parent() == null:
+		return
+	var ghost := Sprite2D.new()
+	ghost.texture = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	ghost.flip_h = sprite.flip_h
+	ghost.global_position = sprite.global_position + sprite.offset
+	ghost.modulate = Color(1.0, 0.45, 0.55, 0.35)
+	ghost.z_index = 4
+	ghost.material = Effects.additive_material()
+	get_parent().add_child(ghost)
+	var tw := ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(ghost.queue_free)
+
+
+func _on_animation_finished() -> void:
+	if sprite.animation == &"land":
+		_landing = false
+		if state_machine and state_machine.current_name == &"Idle":
+			sprite.play(&"idle")
+
+
+## Destello blanco del sprite al recibir daño.
+func flash_white() -> void:
+	if _flash_tween:
+		_flash_tween.kill()
+	sprite.modulate = Color(3.0, 3.0, 3.0)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.18)
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +273,10 @@ func consume_jump() -> void:
 
 
 func play_anim(anim: StringName) -> void:
+	# Deja terminar la animación de aterrizaje si el jugador se queda quieto.
+	if _landing and anim == &"idle" and sprite.animation == &"land" and sprite.is_playing():
+		return
+	_landing = false
 	if sprite.animation != anim:
 		sprite.play(anim)
 
@@ -201,6 +294,7 @@ func take_damage(amount: int, from_position: Vector2) -> void:
 	var remaining := GameState.damage(amount)
 	AudioManager.play_sfx("hurt")
 	SceneTransition.flash()
+	flash_white()
 	var cam := get_viewport().get_camera_2d()
 	if cam is CameraController:
 		(cam as CameraController).shake(4.0, 0.3)

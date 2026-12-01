@@ -4,6 +4,14 @@ Juego de plataformas 2D de acción nocturna hecho en **Godot 4 (GDScript)**. Seb
 
 **Jugar en el navegador:** https://sebastianjaimesr.github.io/Escape-Bucaramanga/ (computador o celular en horizontal)
 
+### Novedades de la versión 2.0: renovación visual
+
+- **Personajes rediseñados** con sombreado de tres tonos, contorno de color y nuevas proporciones. Sebas y sus amigos tienen 9 animaciones: reposo con respiración y parpadeo, caminar, correr, saltar, caer, aterrizar, daño, hablar y derrota.
+- **Siete escenarios con identidad propia**: cada nivel tiene su cielo, cerros, ciudad lejana, fachadas, luz ambiental y clima (lluvia magenta en Cabecera, aguacero en García Rovira, tormenta con relámpagos en el Viaducto, amanecer con estrellas fugaces en el Santísimo).
+- **Ambiente vivo**: charcos con reflejos de neón, vapor de alcantarillas, murciélagos, polillas y haces de luz bajo las farolas, letreros que parpadean y reflectores en el cielo.
+- **Efectos**: polvo al saltar y aterrizar, destellos al recoger granizados, destello al recibir daño, estela al correr, sombra bajo el personaje.
+- **Interfaz nueva**: logotipo, menú, selección de nivel con miniaturas, HUD animado, pausa, victoria, derrota, créditos con el elenco y transiciones con cortina de franjas.
+
 ### Novedades de la versión 1.1
 
 - **Bucaramanga como protagonista:** cada nivel tiene un lugar reconocible en el fondo, como las casas republicanas del Centro, las torres de Cabecera, los guayacanes de San Pío, San Laureano y la Capilla de los Dolores en García Rovira, el Viaducto de la Novena y el Cerro del Santísimo con su teleférico. El monumento del Santísimo se ve a lo lejos desde el primer nivel y crece a medida que te acercas.
@@ -96,7 +104,10 @@ py tools/generate_audio.py
 py tools/generate_landmarks.py      # lugares de Bucaramanga, hormiga, estrellas (v1.1)
 py tools/generate_audio_extra.py    # efectos de la v1.1
 py tools/build_levels.py            # también ubica las 3 hormigas culonas de cada nivel
+py tools/generate_art_v2.py         # arte 2.0: personajes, tileset, fondos por escenario, efectos y logo (ejecutar al final)
 ```
+
+`generate_art_v2.py` reemplaza el arte de personajes, enemigos, tileset, corazones y logotipo que crea `generate_art.py`, así que debe ejecutarse **después** de él.
 
 Los niveles se editan en `tools/build_levels.py` (la leyenda del mapa está al inicio del archivo) y se exportan a `data/levels/*.json`. Los diálogos están en `data/dialogue/dialogues.json` y los nombres de los personajes en `data/dialogue/characters.json`.
 

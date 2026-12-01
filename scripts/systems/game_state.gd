@@ -132,7 +132,7 @@ func start_level(index: int) -> void:
 	friends = friends_before(index)
 	SaveSystem.save_game()
 	var info: Dictionary = levels[index]
-	SceneTransition.change_scene(info["scene"], info["title"])
+	SceneTransition.change_scene(info["scene"], info["title"], String(info.get("subtitle", "")))
 
 
 func restart_level() -> void:

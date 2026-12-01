@@ -12,7 +12,9 @@ func enter(_previous: StringName, msg: Dictionary) -> void:
 	_time = DURATION
 	_reason = msg.get("reason", "")
 	_notified = false
-	player.play_anim(&"hurt")
+	player.play_anim(&"death")
+	player.flash_white()
+	Effects.impact(player.get_parent(), player.global_position + Vector2(0, -14), Color(1, 0.4, 0.45), 1.4)
 	player.input_enabled = false
 	player.set_collision_mask_value(1, false)
 	player.velocity = Vector2(-60.0 * player.facing, -260.0)

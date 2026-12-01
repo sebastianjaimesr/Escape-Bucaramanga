@@ -47,6 +47,8 @@ func defeat() -> void:
 	defeated = true
 	AudioManager.play_sfx("stomp")
 	Effects.burst(get_parent(), global_position, Color(1, 0.8, 0.4), 14, 100.0)
+	Effects.impact(get_parent(), global_position, Color(1, 0.85, 0.5), 1.2)
+	modulate = Color(3, 3, 3)
 	Effects.hit_stop(get_tree(), 0.05)
 	var cam := get_viewport().get_camera_2d()
 	if cam is CameraController:

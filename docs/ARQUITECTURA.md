@@ -63,7 +63,7 @@ Constantes de diseño (en `scripts/player/player.gd`): caminar 112 px/s, correr 
 
 ## Cambiar personajes por arte definitivo
 
-Los spritesheets están en `assets/characters/` con filas fijas de 32×32: idle (4), walk (6), run (6), jump (2), fall (2), hurt (2), interact (4). Reemplaza el PNG manteniendo esa cuadrícula y no hace falta tocar código. Los nombres visibles están en `data/dialogue/characters.json`.
+Los spritesheets están en `assets/characters/` con filas fijas de 32×32 (versión 2.0): idle (6), walk (8), run (8), jump (3), fall (2), hurt (3), interact (4), land (3) y death (6); la hoja mide 256×288. La tabla está en `SpriteFactory.CHARACTER_ANIMS` y en `tools/art_v2/characters.py`. Las hojas antiguas de 7 filas siguen funcionando: `land` usa `idle` y `death` usa `hurt`. Reemplaza el PNG manteniendo la cuadrícula y no hace falta tocar código. Los nombres visibles están en `data/dialogue/characters.json`.
 
 ## Versión 1.1: sistemas añadidos
 
@@ -74,3 +74,13 @@ Los spritesheets están en `assets/characters/` con filas fijas de 32×32: idle 
 - **Audio** (`AudioManager`): fundido cruzado entre pistas, `set_muted()` y `toggle_mute()` (acción `mute`, tecla M).
 - **Interfaz**: `UITheme.stars_row()` y `star_icon()`; el menú principal usa `_title_passed` (estático) para mostrar la pantalla de título solo una vez por sesión.
 - **Web**: `web/shell.html` es la plantilla de la página; `tools/make_web_index.py` la rellena cuando solo se actualiza `index.pck`.
+
+## Versión 2.0: renovación visual
+
+- **Arte** (`tools/generate_art_v2.py` y `tools/art_v2/`): `characters.py` dibuja cada cuadro como un mapa de materiales y lo colorea con `render()` (luz, base, sombra, contorno selectivo, luz de borde). `world.py` hace tileset, drones, granizado, corazones y hojas de efectos (`fx_dust`, `fx_sparkle`, `fx_ring`, `shadow`, `glow_soft`, `puddle`, `rain_splash`, `bat`). `backgrounds.py` hace `sky_/mountains_/city_far_/near_<tema>.png` con la paleta de `AMBIENT`.
+- **Fondos**: `ParallaxBuilder.THEMED_LAYERS` busca `<capa>_<tema>.png` y si no existe usa la genérica.
+- **Luz y clima**: `Level.NIGHT_COLORS` (luz ambiental por escenario) y `Level.WEATHER` (llovizna del Viaducto). `_add_rain()` crea dos capas y charcos (`LevelBuilder.surface_points()`).
+- **Ambiente** (`AmbientBuilder` + `AmbientDirector`): bruma delantera tintada (`FOG_TINT`), partículas por tema y un nodo que agenda eventos: relámpagos (anima el `CanvasModulate` y el fondo), estrellas fugaces, murciélagos, reflectores, destello del CAI, vapor y salpicaduras. Farolas con haz de luz, polillas y parpadeo, y letreros de neón que respiran, en `LevelBuilder._spawn_prop()`.
+- **Jugador**: sombra de contacto por rayo hacia el suelo, `HeroLight`, estela al correr, `flash_white()` al recibir daño y animación `land` solo visual (no cambia la física: `play_anim()` deja terminar el aterrizaje si el jugador está quieto).
+- **Efectos** (`Effects`): `anim_fx()` (hoja animada de un solo uso), `jump_puff()`, `land_dust()`, `pickup()`, `impact()` y `additive_material()`.
+- **Interfaz** (`UITheme`): `panel_style()`, `plate_style()`, `accent_panel()`, `caption()`, `pop_in()`, `confetti()`, `cast_row()`. `SceneTransition` usa un shader de franjas diagonales (`WIPE_SHADER`) y una tarjeta de título que separa «NIVEL N» del nombre.

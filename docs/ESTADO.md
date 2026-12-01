@@ -1,6 +1,19 @@
 # Estado del proyecto
 
-Fecha: 16 de noviembre de 2026 (versión 1.1). Motor usado para las pruebas: **Godot 4.7.2 estable**.
+Fecha: 1 de diciembre de 2026 (versión 2.0). Motor usado para las pruebas: **Godot 4.7.2 estable**.
+
+## Versión 2.0 (renovación visual): verificación
+
+| Verificación | Cómo | Resultado |
+|---|---|---|
+| Validación estática | `py tools/validate_project.py` | 0 errores, 0 avisos |
+| 20 pruebas de integración | `tests/test_runner.tscn` | 20 OK (rendimiento 16,8 ms por cuadro en headless, igual que la 1.1) |
+| Los 7 niveles completables | `tests/bot_runner.tscn` | 7 de 7, mismos tiempos y caídas que la 1.1 (no cambió la física) |
+| Capturas de título, menú, selección, cómo jugar, 7 niveles, pausa, victoria y final | `tests/screenshots.tscn` con OpenGL | revisadas; comparación antes/después |
+| Animaciones de los 4 personajes y del policía | hojas generadas y revisadas cuadro a cuadro | 9 animaciones por personaje |
+| Versión web | paquete exportado con el motor 4.7.2 publicado + Chromium (SwiftShader) | título, menú, selección, nivel 1 y diálogo sin errores en consola |
+
+Pendiente de la 2.0: medir FPS en un celular real (aquí no hay GPU) y publicar en GitHub Pages cuando se apruebe.
 
 ## Versión 1.1: verificación
 

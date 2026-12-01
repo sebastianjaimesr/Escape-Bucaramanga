@@ -32,9 +32,17 @@ func _ready() -> void:
 			add_to_group("hormigas")
 			_add_sparkles()
 		_:
-			spr.sprite_frames = SpriteFactory.strip_frames("res://assets/sprites/granizado.png", Vector2i(16, 16), 6.0)
+			spr.sprite_frames = SpriteFactory.strip_frames("res://assets/sprites/granizado.png", Vector2i(16, 16), 10.0)
 	add_child(spr)
 	spr.play()
+	var halo := Sprite2D.new()
+	halo.texture = load("res://assets/sprites/glow_soft.png")
+	halo.scale = Vector2(0.4, 0.4)
+	halo.modulate = {"pista": Color(1.0, 0.9, 0.4, 0.35), "life": Color(0.3, 1.0, 0.6, 0.35),
+		"hormiga": Color(1.0, 0.6, 0.3, 0.4), "heart": Color(1.0, 0.3, 0.4, 0.35)}.get(kind, Color(1.0, 0.45, 0.6, 0.3))
+	halo.material = Effects.additive_material()
+	halo.z_index = -1
+	add_child(halo)
 	if kind != "granizado":
 		var glow := PointLight2D.new()
 		glow.texture = load("res://assets/sprites/light.png")
@@ -85,28 +93,30 @@ func _on_body_entered(body: Node2D) -> void:
 		"pista":
 			GameState.add_pista()
 			AudioManager.play_sfx("pista")
-			Effects.burst(parent, global_position, Color(1, 0.9, 0.4), 16, 100.0)
+			Effects.pickup(parent, global_position, Color(1, 0.9, 0.4), true)
 			Effects.floating_text(parent, global_position, "¡Pista!", Color(1, 0.9, 0.4))
 		"heart":
 			GameState.heal(1)
 			GameState.add_score(GameState.POINTS["heart"])
 			AudioManager.play_sfx("checkpoint")
-			Effects.burst(parent, global_position, Color(1, 0.3, 0.4), 12, 80.0)
+			Effects.pickup(parent, global_position, Color(1, 0.3, 0.4), true)
 			Effects.floating_text(parent, global_position, "+1", Color(1, 0.5, 0.6))
 		"hormiga":
 			GameState.add_hormiga()
 			AudioManager.play_sfx("hormiga")
-			Effects.burst(parent, global_position, Color(1, 0.6, 0.3), 22, 120.0)
+			Effects.pickup(parent, global_position, Color(1, 0.6, 0.3), true)
+			Effects.burst(parent, global_position, Color(1, 0.85, 0.4), 16, 140.0)
 			Effects.floating_text(parent, global_position, "+%d" % GameState.POINTS["hormiga"], Color(1, 0.75, 0.4))
 			Effects.hit_stop(get_tree(), 0.06)
 		"life":
 			GameState.add_life()
 			GameState.add_score(GameState.POINTS["life"])
 			AudioManager.play_sfx("friend")
-			Effects.burst(parent, global_position, Color(0.3, 1, 0.6), 16, 100.0)
+			Effects.pickup(parent, global_position, Color(0.3, 1, 0.6), true)
 			Effects.floating_text(parent, global_position, "¡+1 vida!", Color(0.5, 1, 0.7))
 		_:
 			GameState.add_granizado()
 			AudioManager.play_sfx("collect", 0.05)
-			Effects.burst(parent, global_position, Color(0.95, 0.35, 0.4), 8, 70.0, 0.4)
+			Effects.pickup(parent, global_position, Color(1.0, 0.45, 0.55))
+			Effects.floating_text(parent, global_position, "+%d" % GameState.POINTS["granizado"], Color(1, 0.8, 0.85))
 	queue_free()
